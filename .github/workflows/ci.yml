@@ -51,12 +51,16 @@ jobs:
           python-version: "3.12"
 
       - name: Lint plugins, check index.json, run script tests
+        # fork 专用：脚本默认拿 $GITHUB_REPOSITORY 当仓库名，而索引、图标和下载地址
+        # 全都写死指向 movieclaw/movieclaw-plugins。在 fork 上这个变量会变成
+        # <owner>/movieclaw-plugins，图标与外链校验必然失败，所以这里清掉它，
+        # 让脚本回落到内置的 REPO。上游仓库不需要这段。
         run: |
           set -euo pipefail
           python3 -m pip install jsonschema pyyaml
-          python3 scripts/generate_index.py --lint
-          python3 -m unittest discover -s scripts/tests -t scripts -v
-          python3 scripts/generate_index.py --check index.json
+          env -u GITHUB_REPOSITORY python3 scripts/generate_index.py --lint
+          env -u GITHUB_REPOSITORY python3 -m unittest discover -s scripts/tests -t scripts -v
+          env -u GITHUB_REPOSITORY python3 scripts/generate_index.py --check index.json
 
   changes:
     name: changes
